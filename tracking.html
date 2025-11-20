@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- Vue CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tracking Delivery Order</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <div id="tracking-app">
+      <!-- Tombol menu untuk mobile -->
+      <button class="menu-toggle" @click="toggleMenu()">Menu</button>
+
+      <!-- SIDEBAR -->
+      <div class="sidebar" id="sidebar">
+        <div class="logo">
+          <img src="assets/LOGO-UT-WHITE.png" alt="" />
+        </div>
+        <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard Utama</a>
+        <a href="stock.html"
+          ><i class="fas fa-info-circle"></i> Stok Bahan Ajar</a
+        >
+        <a href="tracking.html"
+          ><i class="fas fa-truck"></i> Tracking Delivery Order</a
+        >
+      </div>
+
+      <!-- CONTENT -->
+      <div class="content" id="content">
+        <h2>Tracking Delivery Order</h2>
+
+        <!-- TAB MENU -->
+        <div class="tab-menu">
+          <button
+            :class="{ active: activeTab === 'search' }"
+            @click="activeTab = 'search'"
+          >
+            Search Order
+          </button>
+
+          <button
+            :class="{ active: activeTab === 'add' }"
+            @click="activeTab = 'add'"
+          >
+            Add Data
+          </button>
+        </div>
+        <div v-if="activeTab === 'search'">
+          <p>
+            Masukkan Nomor Delivery Order untuk melihat detail pengiriman bahan
+            ajar.
+          </p>
+
+          <div class="search-box">
+            <input
+              type="text"
+              id="doNumber"
+              placeholder="Masukkan Nomor Delivery Order..."
+              v-model="trackingId"
+            />
+            <button @click="cariData()">Cari</button>
+          </div>
+
+          <div class="result" id="resultBox" v-if="detailTracking">
+            <h3>Hasil Pencarian</h3>
+            <p>
+              <strong>Nama Mahasiswa:</strong> {{detailTracking.nim}} -
+              {{detailTracking.nama}}
+            </p>
+            <p><strong>Status Pengiriman:</strong> {{detailTracking.status}}</p>
+            <p><strong>Ekspedisi:</strong> {{detailTracking.ekspedisi}}</p>
+            <p>
+              <strong>Tanggal Pengiriman:</strong>
+              {{detailTracking.tanggalKirim}}
+            </p>
+            <p><strong>Nama Paket:</strong> {{detailTracking.paket}}</p>
+            <p><strong>Total Harga:</strong> Rp. {{detailTracking.total}}</p>
+
+            <div class="history" id="historyBox">
+              <h4>Riwayat Perjalanan Paket</h4>
+              <table class="history-table" id="historyTable">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="(item, index) in detailTracking.perjalanan"
+                    :key="index"
+                    :value="item"
+                  >
+                    <td>{{item.waktu}}</td>
+                    <td>{{item.keterangan}}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADD DATA -->
+        <!-- ADD DATA -->
+        <div v-if="activeTab === 'add'" class="add-box">
+          <h3>Tambah Data Delivery Order</h3>
+
+          <!-- DO Number -->
+          <div class="input-group">
+            <label>Nomor Delivery Order</label>
+            <input
+              disabled
+              type="text"
+              v-model="doNumber"
+              placeholder="Masukkan Nomor Delivery Order..."
+            />
+          </div>
+
+          <!-- NIM -->
+          <div class="input-group">
+            <label>NIM</label>
+            <input
+              type="text"
+              v-model="newData.nim"
+              placeholder="Masukkan NIM..."
+            />
+            <p class="error-text" v-if="validationField.nim">
+              {{ validationField.nim }}
+            </p>
+          </div>
+
+          <!-- NAMA -->
+          <div class="input-group">
+            <label>Nama Mahasiswa</label>
+            <input
+              type="text"
+              v-model="newData.nama"
+              placeholder="Masukkan Nama..."
+            />
+            <p class="error-text" v-if="validationField.nama">
+              {{ validationField.nama }}
+            </p>
+          </div>
+
+          <!-- EKSPEDISI -->
+          <div class="input-group">
+            <label>Ekspedisi</label>
+            <select v-model="selectedEkspedisi">
+              <option
+                v-for="(item, index) in pengirimanList"
+                :key="index"
+                :value="item.kode"
+              >
+                {{item.nama}}
+              </option>
+            </select>
+            <p class="error-text" v-if="validationField.ekspedisi">
+              {{ validationField.ekspedisi }}
+            </p>
+          </div>
+
+          <!-- TANGGAL KIRIM -->
+          <div class="input-group">
+            <label>Tanggal Kirim</label>
+            <input type="datetime-local" v-model="newData.tanggalKirim" />
+            <p class="error-text" v-if="validationField.tanggalKirim">
+              {{ validationField.tanggalKirim }}
+            </p>
+          </div>
+
+          <!-- NAMA PAKET -->
+          <div class="input-group">
+            <label>Nama Paket</label>
+            <select v-model="selectedPaket">
+              <option v-for="(item, index) in paket" :key="index" :value="item">
+                {{item.nama}} - Rp {{item.harga}} ({{item.isi.join(", ")}})
+              </option>
+            </select>
+            <p class="error-text" v-if="validationField.paket">
+              {{ validationField.paket }}
+            </p>
+          </div>
+
+          <!-- TOTAL -->
+          <div class="input-group">
+            <label>Total Harga</label>
+            <input
+              disabled
+              type="number"
+              v-model="newData.total"
+              placeholder="Total Harga"
+            />
+          </div>
+
+          <button @click="addTrackingData()" class="button btn-success">
+            Tambah Data
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/tracking-app.js"></script>
+  </body>
+</html>

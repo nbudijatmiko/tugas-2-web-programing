@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stok Bahan Ajar</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <div id="stock-app">
+      <button class="menu-toggle" @click="toggleMenu()">Menu</button>
+
+      <!-- SIDEBAR -->
+      <div class="sidebar" id="sidebar">
+        <div class="logo">
+          <img src="assets/LOGO-UT-WHITE.png" alt="" />
+        </div>
+        <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard Utama</a>
+        <a href="stock.html"
+          ><i class="fas fa-info-circle"></i> Stok Bahan Ajar</a
+        >
+        <a href="tracking.html"
+          ><i class="fas fa-truck"></i> Tracking Delivery Order</a
+        >
+      </div>
+
+      <!-- CONTENT -->
+
+      <div class="content">
+        <h2>Data Bahan Ajar</h2>
+        <p>
+          Berikut daftar bahan ajar yang tersedia. Anda dapat menambahkan stok
+          baru secara langsung.
+        </p>
+
+        <!-- Filter -->
+        <div>
+          <div class="form-inline">
+            <div class="input-group">
+              <label for="filter-upbjj">UT Daerah</label>
+              <select
+                name="filter-upbjj"
+                id="filter-upbjj"
+                v-model="filter.upbjj"
+              >
+                <option value="">All</option>
+                <option
+                  v-for="(item, index) in upbjjList"
+                  :key="index"
+                  :value="item"
+                >
+                  {{item}}
+                </option>
+              </select>
+            </div>
+            <div class="input-group" v-if="filter.upbjj">
+              <label for="filter-kategori">Kategori Mata Kuliah</label>
+              <select
+                name="filter-kategori"
+                id="filter-kategori"
+                v-model="filter.kategori"
+              >
+                <option value="">All</option>
+                <option
+                  v-for="(item, index) in kategoriList"
+                  :key="index"
+                  :value="item"
+                >
+                  {{item}}
+                </option>
+              </select>
+            </div>
+            <div class="input-group checkbox-group">
+              <label class="group-label">Show Only Unsafe Stock</label>
+
+              <label class="checkbox-item">
+                <input type="checkbox" v-model="filter.onlyUnSafeStok" />
+              </label>
+            </div>
+          </div>
+          <div class="text-right">
+            <button class="button btn-warning" @click="resetFilterData">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class>
+          <div class="text-right">
+            <button class="button btn-primary" @click="showAdd">
+              Tambah Data
+            </button>
+          </div>
+
+          <table id="tableBahanAjar">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th @click="sortBy('judul')">
+                  Mata Kuliah
+                  <span v-if="sort.field === 'judul'"
+                    >{{ sort.order === 'asc' ? '↑' : '↓' }}</span
+                  >
+                  <span v-else>↑↓</span>
+                </th>
+                <th @click="sortBy('kategori')">
+                  Kategori Mata Kuliah
+                  <span v-if="sort.field === 'kategori'"
+                    >{{ sort.order === 'asc' ? '↑' : '↓' }}</span
+                  >
+                  <span v-else>↑↓</span>
+                </th>
+                <th @click="sortBy('upbjj')">
+                  UT Daerah
+                  <span v-if="sort.field === 'upbjj'"
+                    >{{ sort.order === 'asc' ? '↑' : '↓' }}</span
+                  >
+                  <span v-else>↑↓</span>
+                </th>
+                <th>Lokasi Rak</th>
+                <th @click="sortBy('qty')">
+                  Jumlah Stok Bahan Ajar
+                  <span v-if="sort.field === 'qty'"
+                    >{{ sort.order === 'asc' ? '↑' : '↓' }}</span
+                  >
+                  <span v-else>↑↓</span>
+                </th>
+                <th>Jumlah Stok Safety Bahan Ajar</th>
+                <th>Status</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr v-for="(item, index) in filteredStock" :key="index">
+                <td>
+                  <div class="flex">
+                    <button
+                      title="Detail"
+                      class="button btn-primary"
+                      @click="showDetail(item.kode)"
+                    >
+                      <i class="fas fa-info"></i>
+                    </button>
+                    <button
+                      title="Edit"
+                      class="button btn-warning"
+                      @click="showEdit(item.kode)"
+                    >
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button
+                      title="Hapus"
+                      class="button btn-danger"
+                      @click="showDelete(item.kode)"
+                    >
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+                </td>
+                <td>{{item.kode}} - {{item.judul}}</td>
+                <td>{{item.kategori}}</td>
+                <td>{{item.upbjj}}</td>
+                <td>{{item.lokasiRak}}</td>
+                <td>{{item.qty}}</td>
+                <td>{{item.safety}}</td>
+                <td><span :class="item.statusClass">{{item.status}}</span></td>
+                <td v-html="item.catatanHTML"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ---------- MODAL Bahan Ajar  ---------- -->
+      <div v-if="showModal" class="modal-overlay">
+        <div class="modal">
+          <div class="modal-header">Tambah Bahan Ajar</div>
+
+          <!-- Form input bahan ajar -->
+          <div class="modal-content">
+            <div class="input-group">
+              <label for="kode-matkul">Kode Mata Kuliah</label>
+              <input
+                type="text"
+                name="kode_matkul"
+                :disabled="detailReadonly"
+                id="kode-matkul"
+                v-model="detailStock.kode"
+              />
+              <p class="error-text" v-if="validationField.kode">
+                {{ validationField.kode }}
+              </p>
+            </div>
+            <div class="input-group">
+              <label for="judul-matkul">Judul Mata Kuliah</label>
+              <input
+                type="text"
+                name="judul_matkul"
+                :disabled="detailReadonly"
+                id="judul-matkul"
+                v-model="detailStock.judul"
+              />
+              <p class="error-text" v-if="validationField.judul">
+                {{ validationField.judul }}
+              </p>
+            </div>
+            <div class="input-group">
+              <label for="kategori-matkul">Kategori Mata Kuliah</label>
+              <select
+                name="kategori_matkul"
+                :disabled="detailReadonly"
+                id="kategori-matkul"
+                v-model="detailStock.kategori"
+              >
+                <option
+                  v-for="(item, index) in kategoriList"
+                  :key="index"
+                  :value="item"
+                >
+                  {{item}}
+                </option>
+              </select>
+              <p class="error-text" v-if="validationField.kategori">
+                {{ validationField.kategori }}
+              </p>
+            </div>
+
+            <div class="input-group">
+              <label for="ut-daerah">UT Daerah</label>
+              <select
+                name="ut_daerah"
+                :disabled="detailReadonly"
+                id="ut-daerah"
+                v-model="detailStock.upbjj"
+              >
+                <option
+                  v-for="(item, index) in upbjjList"
+                  :key="index"
+                  :value="item"
+                >
+                  {{item}}
+                </option>
+              </select>
+              <p class="error-text" v-if="validationField.upbjj">
+                {{ validationField.upbjj }}
+              </p>
+            </div>
+
+            <div class="input-group">
+              <label for="lokasi-rak">Lokasi Rak</label>
+              <input
+                type="text"
+                name="lokasi_rak"
+                :disabled="detailReadonly"
+                id="lokasi-rak"
+                v-model="detailStock.lokasiRak"
+              />
+              <p class="error-text" v-if="validationField.lokasiRak">
+                {{ validationField.lokasiRak }}
+              </p>
+            </div>
+
+            <div class="input-group">
+              <label for="jumlah-stok">Jumlah Stok Bahan Ajar</label>
+              <input
+                type="number"
+                name="jumlah_stok"
+                :disabled="detailReadonly"
+                id="jumlah-stok"
+                v-model="detailStock.qty"
+              />
+              <p class="error-text" v-if="validationField.qty">
+                {{ validationField.qty }}
+              </p>
+            </div>
+
+            <div class="input-group">
+              <label for="jumlah-safety">Jumlah Stok Safety Bahan Ajar</label>
+              <input
+                type="number"
+                name="jumlah_safety"
+                :disabled="detailReadonly"
+                id="jumlah-safety"
+                v-model="detailStock.safety"
+              />
+              <p class="error-text" v-if="validationField.safety">
+                {{ validationField.safety }}
+              </p>
+            </div>
+
+            <div class="input-group">
+              <label for="catatan">Catatan</label>
+              <textarea
+                name="catatan"
+                :disabled="detailReadonly"
+                id="catatan"
+                v-model="detailStock.catatanHTML"
+              ></textarea>
+              <p class="error-text" v-if="validationField.catatanHTML">
+                {{ validationField.catatanHTML }}
+              </p>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="button btn-primary" @click="saveData">Simpan</button>
+            <button class="button btn-warning" @click="closeModal">
+              Batal
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="showConfirm" class="modal-overlay">
+        <div class="modal">
+          <div class="modal-header">Konfirmasi</div>
+
+          <!-- Form input bahan ajar -->
+          <div class="modal-content">{{confirmContent}}</div>
+
+          <div class="modal-actions">
+            <button class="button btn-primary" @click="saveData">
+              Konfirmasi
+            </button>
+            <button class="button btn-warning" @click="closeModal">
+              Batal
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vue CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Stock APP JS -->
+    <script src="js/stok-app.js"></script>
+  </body>
+</html>
